@@ -58,7 +58,12 @@ test(
       process.env.IAMIKO_HARNESS_DIR || resolve('../DeepseekHarness');
     const home = mkdtempSync(join(tmpdir(), 'iamiko-live-'));
     const direct = await complete(
-      [{ role: 'user', content: '¿Cuánto es 147 más 35? Responde con el número.' }],
+      [
+        {
+          role: 'user',
+          content: '¿Cuánto es 147 más 35? Responde con el número.',
+        },
+      ],
       signal
     );
     assert.match(direct.text, /182/);
@@ -80,3 +85,25 @@ test(
     assert.match(second.text, /LUNA783/);
   }
 );
+const { Readable } = require('node:stream');
+const { readEvents } = require('../dist/main/iamiko');
+
+test('Reconstruye fragmentos UTF-8 y muestra solo texto de respuesta', async () => {
+  const data = Buffer.from(
+    'data: {"choices":[{"delta":{"reasoning_content":"privado"}}]}\n\ndata: {"choices":[{"delta":{"content":"¡Sí!"}}]}\n\ndata: [DONE]\n\n'
+  );
+  const parts = [];
+  const reply = await readEvents(
+    Readable.from([...data].map((byte) => Buffer.from([byte]))),
+    (text) => parts.push(text)
+  );
+  assert.equal(reply.text, '¡Sí!');
+  assert.deepEqual(parts, ['¡Sí!']);
+});
+test('Una desconexión antes de DONE no confirma una respuesta parcial', async () => {
+  const data = 'data: {"choices":[{"delta":{"content":"parcial"}}]}\n\n';
+  await assert.rejects(
+    readEvents(Readable.from([data]), () => {}),
+    /incompleta/
+  );
+});
