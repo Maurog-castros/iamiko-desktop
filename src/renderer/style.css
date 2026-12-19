@@ -1,0 +1,148 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #10131a;
+  color: #eff2fa;
+  font: 16px/1.55 'Segoe UI', sans-serif;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+header,
+form,
+nav,
+strong {
+  display: flex;
+  align-items: center;
+}
+header {
+  padding: 12px 4%;
+  justify-content: space-between;
+  border-bottom: 1px solid #262b38;
+}
+strong {
+  font-size: 21px;
+  gap: 10px;
+  letter-spacing: -0.6px;
+}
+i {
+  color: #84eed0;
+  font: 32px sans-serif;
+}
+main {
+  margin: auto;
+  width: min(92%, 800px);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+nav {
+  margin: 22px auto 8px;
+  background: #1c212e;
+  border-radius: 14px;
+  padding: 4px;
+}
+button {
+  color: #bfcbde;
+  border: none;
+  background: transparent;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font: 600 14px 'Segoe UI';
+  cursor: pointer;
+}
+button:hover,
+button[aria-pressed='true'] {
+  background: #31394c;
+  color: white;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#new {
+  border: 1px solid #353c4d;
+}
+section {
+  overflow: auto;
+  flex: 1;
+  scrollbar-color: #41495b transparent;
+  padding: 0 12px;
+}
+article {
+  text-align: center;
+  color: #a7b4c9;
+  max-width: 520px;
+  margin: 0 auto;
+  display: grid;
+  align-content: center;
+  height: 100%;
+}
+h1 {
+  font-size: clamp(26px, 4vw, 38px);
+  color: #f0f5ff;
+  letter-spacing: -1px;
+  margin: 0 0 10px;
+}
+section div {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 24px 0;
+}
+section div:nth-child(odd) {
+  margin-left: auto;
+  background: #242d40;
+  width: fit-content;
+  max-width: 86%;
+  border-radius: 18px 18px 3px 18px;
+  padding: 12px 20px;
+}
+b {
+  display: block;
+  font-size: 13px;
+  color: #81e4c8;
+  margin-bottom: 5px;
+}
+section div:nth-child(odd) b {
+  color: #afc5f0;
+}
+form {
+  align-items: flex-end;
+  background: #1b202d;
+  border: 1px solid #384155;
+  border-radius: 20px;
+  padding: 14px;
+  gap: 8px;
+}
+form:focus-within {
+  border-color: #67b5a8;
+}
+textarea {
+  font: inherit;
+  resize: none;
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  color: white;
+  outline: none;
+}
+#send {
+  background: #89ebce;
+  color: #102a26;
+}
+small,
+#state {
+  display: block;
+  text-align: center;
+  color: #98aac3;
+  font-size: 13px;
+  margin: 10px 0 16px;
+}
+#state {
+  color: #eac995;
+  margin: 8px;
+}

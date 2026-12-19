@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'"
+    />
+    <title>IAmiko Desktop</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <strong><i>✳</i> IAmiko</strong><button id="new">＋ Nuevo chat</button>
+    </header>
+    <main>
+      <nav aria-label="Modo de conversación">
+        <button id="direct" aria-pressed="true">IAmiko directo</button
+        ><button id="harness" aria-pressed="false">DeepSeek Harness</button>
+      </nav>
+      <section id="log" role="log"></section>
+      <footer>
+        <div id="state" role="status"></div>
+        <form>
+          <textarea
+            maxlength="16000"
+            rows="3"
+            aria-label="Mensaje"
+            placeholder="Escribe un mensaje…"
+          ></textarea>
+          <button id="send">Enviar ↑</button>
+        </form>
+        <small
+          >auto-vscode · ia.iamiko.cl · Mayús + Enter para otra línea</small
+        >
+      </footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

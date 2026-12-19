@@ -1,0 +1,41 @@
+{
+  "name": "iamiko-desktop",
+  "version": "0.1.0",
+  "description": "IAMIKO Desktop App for Windows",
+  "main": "dist/main/main.js",
+  "scripts": {
+    "dev": "npm run build && npm start",
+    "build": "npm run build:main && npm run build:preload && npm run build:renderer",
+    "build:win": "npm run build && electron-builder --win",
+    "pack": "npm run build && electron-builder --dir",
+    "make": "npm run build && electron-builder",
+    "dev:main": "tsc -p src/main/tsconfig.json --watch",
+    "dev:preload": "tsc -p src/preload/tsconfig.json --watch",
+    "dev:renderer": "vite dev",
+    "build:main": "tsc -p src/main/tsconfig.json",
+    "build:preload": "tsc -p src/preload/tsconfig.json",
+    "build:renderer": "tsc -p src/renderer --noEmit && vite build",
+    "test": "npm run build:main && node --test tests/*.test.cjs",
+    "lint": "eslint src --ext .ts,.tsx",
+    "start": "node scripts/start.cjs"
+  },
+  "keywords": [
+    "desktop",
+    "iamiko",
+    "deepseek"
+  ],
+  "author": "IAMIKO",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "concurrently": "^8.2.2",
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.1",
+    "typescript": "^5.3.2",
+    "vite": "^5.0.8",
+    "vitest": "^1.0.4"
+  },
+  "dependencies": {
+    "axios": "^1.6.2"
+  }
+}

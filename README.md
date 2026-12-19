@@ -1,2 +1,221 @@
-# iamiko-desktop
-App de escritorio Abiliterated LLM ia.iamiko.cl
+# IAmiko Desktop para Windows
+
+Abre **Iniciar IAmiko.cmd** o ejecuta `npm ci` una vez y `npm run dev` para compilar y abrir Electron. Con la compilación lista, `npm start` abre la app directamente.
+
+- Configura la variable de usuario de Windows `IAMIKO_API_KEY` y abre una terminal nueva. El proceso principal llama a `https://ia.iamiko.cl/v1/chat/completions` con el modelo `auto-vscode`. No se carga el archivo .env.
+- **IAmiko directo** mantiene la conversación en memoria.
+- **DeepSeek Harness** requiere el repositorio vecino `..\DeepseekHarness` con `pnpm install` realizado. Para otra ubicación, define `IAMIKO_HARNESS_DIR`. Usa una versión de Node compatible con el package.json de DSH. El perfil headless arranca por turno en modo de solo lectura. Un adaptador temporal en 127.0.0.1 traduce los mensajes de DSH y envía el contexto del sistema y la conversación a IAmiko. El proceso DSH recibe una clave temporal local. Solo se admiten respuestas de texto, sin acciones sobre archivos ni terminal.
+- **Nuevo chat** reinicia ambos modos. Las sesiones de Harness quedan en la carpeta dsh de los datos de usuario de Electron. La interfaz no recupera sesiones tras reiniciar. Detener interrumpe el cliente local y no garantiza que el servidor haya dejado de procesar la petición.
+- `npm test` compila el proceso principal y ejecuta pruebas locales. En PowerShell, `$env:IAMIKO_LIVE='1'` habilita pruebas reales que consumen cuota de IAmiko.
+
+Esta versión se prueba desde el código fuente. Las instrucciones anteriores sobre Claude Code y empaquetado se conservan abajo como referencia histórica.
+
+---
+
+# IAMIKO Desktop - Windows Build
+Aplicación de escritorio basada en Claude Code para Windows
+
+## 📋 Descripción
+IAMIKO Desktop es una aplicación de escritorio que integra Claude Code, permitiendo ejecutar comandos de IA directamente desde la interfaz de Windows. Este proyecto es el resultado de una ingeniería inversa documentada para crear un cliente desktop nativo.
+
+## 🎯 Objetivos
+- [x] Crear estructura base de Electron + TypeScript
+- [x] Implementar UI básica con terminal output
+- [x] Configurar Windows code signing
+- [ ] Integrar Claude Code CLI
+- [ ] Implementar terminal emulation completa
+- [ ] Crear installer Windows distributable
+
+## 🛠️ Stack Tecnológico
+- **Electron** v28.x - Framework de escritorio
+- **TypeScript** v5.x - Tipación estática
+- **Vite** v5.x - Build tool y dev server
+- **Node.js** >= 18.x - Runtime backend
+- **Electron Builder** - Empaquetado para Windows
+
+## 📦 Requisitos
+- Node.js >= 18.x
+- npm o pnpm
+- Windows SDK (para code signing opcional)
+- Certificado de código digital (para release distribuido)
+
+## 🚀 Quick Start
+
+### Instalación
+```bash
+# Ejecutar setup automático
+powershell -ExecutionPolicy Bypass -File setup.ps1
+
+# O manual:
+npm install
+```
+
+### Desarrollo
+```bash
+# Iniciar modo desarrollo
+npm run dev
+
+# O usar make:
+make dev
+```
+
+### Build
+```bash
+# Build completo
+npm run build
+
+# Build para Windows con installer
+npm run make
+
+# Solo pack (sin installer)
+npm run pack
+```
+
+## 📁 Estructura del Proyecto
+```
+iamiko-desktop/
+├── src/
+│   ├── main/              # Electron main process
+│   │   └── main.ts       # Entry point
+│   ├── preload/           # Preload scripts (context bridge)
+│   │   └── preload.ts
+│   └── renderer/          # UI (Vite + TypeScript)
+│       ├── index.html
+│       ├── main.ts
+│       └── style.css
+├── resources/             # Recursos de la app (iconos, certificados)
+├── dist/                  # Build outputs
+├── docs/                  # Documentación
+│   ├── REVERSE_ENGINEERING.md
+│   └── windows-signing.md
+├── scripts/               # Scripts de automatización
+│   └── update-kanban.ps1
+├── package.json
+├── tsconfig.json
+├── vite.config.ts
+├── electron-builder.yml
+├── Makefile
+├── setup.ps1
+└── .env.example
+```
+
+## 🎨 UI Features
+- **Terminal Output**: Consola interactiva para ver resultados
+- **Command Input**: Campo de texto para ejecutar comandos
+- **Quick Actions**: Botones de acceso rápido (help, status, version)
+- **Status Indicator**: Estado de conexión con Claude Code
+- **Dark Theme**: Interfaz moderna estilo VS Code
+
+## 🔧 Configuración
+
+### Variables de Ambiente
+Crear archivo `.env` en root:
+```env
+# Claude Code API (opcional)
+CLAUDE_API_KEY=your_api_key_here
+
+# Windows Code Signing (opcional)
+WIN_CERT_PATH=C:/path/to/certificate.pfx
+WIN_CERT_PASSWORD=your_password
+
+# IAMIKO/DeepSeek API
+DEEPSEEK_API_KEY=your_key_here
+```
+
+### Windows Code Signing
+Ver [docs/windows-signing.md](docs/windows-signing.md) para detalles completos.
+
+## 📝 Documentación
+- [Reverse Engineering Log](docs/REVERSE_ENGINEERING.md) - Progreso de ingeniería inversa
+- [Windows Signing Guide](docs/windows-signing.md) - Configuración de certificados
+- [Architecture Docs](docs/) - Documentación técnica completa
+
+## 🔄 Tablero Kanban
+El progreso del proyecto se documenta en el tablero Kanban:
+- **URL**: https://kanban.maurocastro.cl
+- **Script**: `scripts/update-kanban.ps1`
+
+Para actualizar el tablero:
+```powershell
+.\scripts\update-kanban.ps1
+```
+
+## 🧪 Testing
+```bash
+# Ejecutar tests
+npm run test
+
+# Coverage
+npm run test:coverage
+```
+
+## 📦 Distribución
+
+### Build para Windows
+```bash
+# Crear installer NSIS
+npm run make
+
+# Output: dist/IAMIKO-Desktop-Setup-{version}.exe
+```
+
+### Code Signing
+```bash
+# Sign executable (requiere certificado)
+signtool sign /f certificate.pfx /p password /tr http://timestamp.digicert.com dist/*.exe
+```
+
+## 🛠️ Comandos Makefile
+```bash
+make help        # Ver todos los comandos
+make install     # Instalar dependencias
+make dev         # Modo desarrollo
+make build       # Build completo
+make make        # Crear installer Windows
+make clean       # Limpiar outputs
+```
+
+## 📋 Roadmap
+### Fase 1: Setup (✅ Completado)
+- [x] Estructura base Electron + TypeScript
+- [x] UI básica con Vite
+- [x] Electron Builder configurado
+- [x] Documentación inicial
+
+### Fase 2: Core Integration (🔄 En Progreso)
+- [ ] Investigar Claude Code API
+- [ ] Implementar IPC handlers completos
+- [ ] Integrar Claude Code subprocess
+- [ ] Terminal emulation
+
+### Fase 3: Windows Specifics
+- [ ] Obtener código de signing
+- [ ] Configurar auto-updater
+- [ ] Optimizar performance
+- [ ] Crear installer personalizado
+
+### Fase 4: Testing & Release
+- [ ] Unit tests
+- [ ] E2E tests
+- [ ] Code signing
+- [ ] Primera release pública
+
+## 🤝 Contributing
+1. Fork el proyecto
+2. Crea una rama (`git checkout -b feature/amazing`)
+3. Commit tus cambios (`git commit -m 'Add amazing feature'`)
+4. Push a la rama (`git push origin feature/amazing`)
+5. Abre un Pull Request
+
+## 📄 Licencia
+MIT License - ver [LICENSE](LICENSE) para detalles
+
+## 📞 Soporte
+- **Issues**: GitHub Issues
+- **Email**: soporte@iamiko.cl
+- **Web**: https://iamiko.cl
+
+---
+**Nota**: Este proyecto es el resultado de ingeniería inversa de Claude Code para crear una aplicación desktop nativa para Windows.
+
+**Estado actual**: Setup inicial completado ✅ | Próximo paso: Integrar Claude Code CLI
