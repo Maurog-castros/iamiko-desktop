@@ -1,21 +1,26 @@
 # IAMIKO Desktop - Estado del Proyecto
+
 **Fecha**: 19 de Diciembre, 2025
 **Versión**: 0.1.0
 **Estado**: Setup inicial completado ✅
 
 ## 📊 Resumen Ejecutivo
 
-IAMIKO Desktop es una aplicación de escritorio basada en Electron que integra Claude Code para Windows. El proyecto ha completado exitosamente la fase de setup inicial y está listo para comenzar la integración con Claude Code.
+IAMIKO Desktop es una aplicación de escritorio basada en Electron que integra
+Claude Code para Windows. El proyecto ha completado exitosamente la fase de
+setup inicial y está listo para comenzar la integración con Claude Code.
 
 ## ✅ Completado
 
 ### 1. Estructura del Proyecto
+
 - ✅ Directorio base creado: `c:\DEV\iamiko-desktop`
 - ✅ Estructura de carpetas organizada (src/main, src/preload, src/renderer)
 - ✅ Configuración TypeScript para cada proceso
 - ✅ .gitignore configurado
 
 ### 2. Stack Tecnológico
+
 - ✅ Electron v28.x instalado
 - ✅ TypeScript v5.x configurado
 - ✅ Vite v5.x para dev server
@@ -23,6 +28,7 @@ IAMIKO Desktop es una aplicación de escritorio basada en Electron que integra C
 - ✅ Dependencias instaladas (389 paquetes)
 
 ### 3. Código Base
+
 - ✅ Main process (`src/main/main.ts`)
   - Ventana principal configurada
   - IPC handlers para `claude-run` y `claude-status`
@@ -39,6 +45,7 @@ IAMIKO Desktop es una aplicación de escritorio basada en Electron que integra C
   - Quick actions (help, status, version)
 
 ### 4. Configuración de Build
+
 - ✅ `tsconfig.json` (root)
 - ✅ `tsconfig.json` por proceso (main, preload, renderer)
 - ✅ `vite.config.ts` configurado
@@ -46,6 +53,7 @@ IAMIKO Desktop es una aplicación de escritorio basada en Electron que integra C
 - ✅ Build exitoso verificado
 
 ### 5. Documentación
+
 - ✅ `README.md` completo con guía de uso
 - ✅ `docs/REVERSE_ENGINEERING.md` - Log de progreso
 - ✅ `docs/windows-signing.md` - Guía de code signing
@@ -53,11 +61,13 @@ IAMIKO Desktop es una aplicación de escritorio basada en Electron que integra C
 - ✅ `.env.example` template
 
 ### 6. Scripts de Automatización
+
 - ✅ `setup.ps1` - Setup automático
 - ✅ `scripts/update-kanban.ps1` - Actualización del tablero
 - ✅ `.env` creado con credenciales del Kanban
 
 ### 7. Integración Kanban
+
 - ✅ Credenciales configuradas
 - ✅ API key: `<KANBAN_API_KEY>`
 - ✅ URL: `https://kanban.maurocastro.cl`
@@ -65,13 +75,16 @@ IAMIKO Desktop es una aplicación de escritorio basada en Electron que integra C
 ## 🔄 En Progreso
 
 ### Modo Desarrollo
+
 - El comando `npm run dev` está configurado
 - Usa `concurrently` para ejecutar main, preload y renderer en paralelo
-- **Nota**: El terminal tiene un problema de cambio de directorio, pero el build funciona correctamente
+- **Nota**: El terminal tiene un problema de cambio de directorio, pero el build
+  funciona correctamente
 
 ## 📋 Próximos Pasos
 
 ### Fase 2: Core Integration (Prioridad Alta)
+
 1. **Investigar Claude Code API**
    - Documentar comandos disponibles
    - Identificar endpoints y parámetros
@@ -93,6 +106,7 @@ IAMIKO Desktop es una aplicación de escritorio basada en Electron que integra C
    - Soporte para colores y formatos
 
 ### Fase 3: Windows Specifics
+
 1. **Code Signing**
    - Obtener certificado digital
    - Configurar signtool
@@ -109,6 +123,7 @@ IAMIKO Desktop es una aplicación de escritorio basada en Electron que integra C
    - Memory management
 
 ### Fase 4: Testing & Release
+
 1. **Unit Tests**
    - Tests para main process
    - Tests para preload
@@ -154,7 +169,7 @@ make clean              # Limpiar
 
 ## 📁 Estructura Actual
 
-```
+```text
 iamiko-desktop/
 ├── src/
 │   ├── main/
@@ -190,6 +205,7 @@ iamiko-desktop/
 ## 🔧 Configuración
 
 ### Variables de Ambiente (.env)
+
 ```env
 NEXTAUTH_URL=https://kanban.maurocastro.cl
 apikeykanban=<KANBAN_API_KEY>
@@ -200,6 +216,7 @@ DEEPSEEK_API_KEY=
 ```
 
 ### Build Verificado
+
 ```bash
 npm run build
 # ✅ Main process compilado
@@ -227,7 +244,8 @@ npm run build
 
 ## 🐛 Issues Conocidos
 
-1. **Terminal Directorio**: El terminal no cambia correctamente de directorio entre sesiones
+1. **Terminal Directorio**: El terminal no cambia correctamente de directorio
+   entre sesiones
    - **Workaround**: Usar rutas absolutas o verificar con `Get-Location`
    - **Impacto**: Bajo - el build funciona correctamente
 
@@ -238,16 +256,19 @@ npm run build
 ## 📝 Notas Técnicas
 
 ### Electron Architecture
+
 - **Main Process**: Gestiona ventana y sistema
 - **Preload**: Context bridge seguro
 - **Renderer**: UI con Vite
 
 ### TypeScript Configuration
+
 - **Main/Preload**: CommonJS output
 - **Renderer**: ESNext con bundler
 - **Strict mode**: Activado
 
 ### Build Process
+
 1. TypeScript compila main y preload
 2. Vite builda renderer
 3. Electron Builder empaqueta
@@ -255,30 +276,35 @@ npm run build
 ## 🚀 Cómo Empezar
 
 1. **Instalar dependencias** (ya hecho):
+
    ```bash
    npm install
    ```
 
 2. **Verificar build** (ya hecho):
+
    ```bash
    npm run build
    ```
 
 3. **Iniciar desarrollo**:
+
    ```bash
    npm run dev
    ```
 
 4. **Actualizar Kanban**:
+
    ```powershell
    .\scripts\update-kanban.ps1
    ```
 
 ## 📞 Contacto
+
 - **Proyecto**: IAMIKO Desktop
 - **Repositorio**: `c:\DEV\iamiko-desktop`
-- **Kanban**: https://kanban.maurocastro.cl
-- **Web**: https://iamiko.cl
+- **Kanban**: <https://kanban.maurocastro.cl>
+- **Web**: <https://iamiko.cl>
 
 ---
 **Última actualización**: 19 de Diciembre, 2025

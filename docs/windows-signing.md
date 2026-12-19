@@ -1,6 +1,7 @@
 # Windows Code Signing para IAMIKO Desktop
 
 ## Requisitos
+
 - Certificado de código digital (p.ej., DigiCert, Sectigo)
 - Windows SDK instalado
 - `signtool.exe` disponible en PATH
@@ -8,12 +9,15 @@
 ## Configuración del certificado
 
 ### 1. Obtener certificado
+
 Comprar certificado de código digital de un CA reconocido:
+
 - DigiCert Code Signing
 - Sectigo Code Signing
 - GlobalSign Code Signing
 
 ### 2. Configurar variables de entorno
+
 Crear archivo `.env` en root:
 
 ```env
@@ -24,6 +28,7 @@ WIN_CERT_SUBJECT="CN=Your Company Name, O=Company, L=City, S=State, C=US"
 ```
 
 ### 3. Configurar electron-builder
+
 Actualizar `electron-builder.yml`:
 
 ```yaml
@@ -35,6 +40,7 @@ win:
 ## Comandos de build
 
 ### Build con signing
+
 ```bash
 # Build completo con signing
 npm run make
@@ -49,6 +55,7 @@ npm run build:win
 ## Verificación
 
 ### Verificar firma del ejecutable
+
 ```powershell
 # Usar signtool
 signtool verify /pa /v dist/IAMIKO-Desktop-Setup.exe
@@ -58,6 +65,7 @@ signtool sign /tr http://timestamp.digicert.com /td sha256 /fd sha256 dist/IAMIK
 ```
 
 ### Verificar en Windows Explorer
+
 1. Click derecho en el .exe
 2. Propiedades → Digital Signatures
 3. Verificar que el certificado aparece correctamente
@@ -65,14 +73,17 @@ signtool sign /tr http://timestamp.digicert.com /td sha256 /fd sha256 dist/IAMIK
 ## Troubleshooting
 
 ### Error: "No signing certificate found"
+
 - Verificar que el certificado está instalado en Windows Certificate Store
 - Importar certificado: `certutil -importpfx certificate.pfx`
 
 ### Error: "Timestamp server not available"
+
 - Usar timestamp server alternativo: `/tr http://timestamp.sectigo.com`
 - O usar RFC 3161 timestamp
 
 ### Certificado expirado
+
 - Renovar certificado con el CA
 - Re-signar la aplicación
 
