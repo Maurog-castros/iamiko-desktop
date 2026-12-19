@@ -11,31 +11,128 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <header>
-      <strong><i>✳</i> IAmiko</strong><button id="new">＋ Nuevo chat</button>
-    </header>
+    <aside>
+      <strong><img src="./mark.svg" alt="" />IAmiko</strong>
+      <button id="new" title="Nuevo chat (Ctrl + N)">
+        <i data-lucide="square-pen"></i>Chat nuevo<kbd>Ctrl N</kbd>
+      </button>
+      <label
+        ><i data-lucide="search"></i
+        ><input
+          type="search"
+          placeholder="Buscar chats"
+          aria-label="Buscar chats"
+      /></label>
+      <div class="history">
+        <div id="pins"></div>
+        <h2>Equipo local</h2>
+        <button id="mcp"><i data-lucide="plug"></i>Servidores MCP</button>
+        <button id="browser">Conectar Chrome</button>
+        <button id="choose"><i data-lucide="folder"></i>Elegir carpeta</button>
+        <div id="workspace" hidden>
+          <small id="path"></small>
+          <button id="browse">Listar archivos</button>
+          <button id="shell">PowerShell</button>
+          <button id="agent">Pedir comando a IAmiko</button>
+          <button id="detach">Desconectar carpeta</button>
+        </div>
+        <h2>Proyectos</h2>
+        <button id="inspect"><i data-lucide="folder-git-2"></i>Consultar C:\DEV</button>
+        <div id="folders"></div>
+        <h2>Chats de esta sesión</h2>
+        <div id="list"></div>
+      </div>
+      <div id="account">
+        <i data-lucide="key-round"></i>
+        <div><b>ia.iamiko.cl</b><small id="key"></small></div>
+      </div>
+    </aside>
     <main>
-      <nav aria-label="Modo de conversación">
-        <button id="direct" aria-pressed="true">IAmiko directo</button
-        ><button id="harness" aria-pressed="false">DeepSeek Harness</button>
-      </nav>
-      <section id="log" role="log"></section>
-      <footer>
-        <div id="state" role="status"></div>
-        <form>
-          <textarea
-            maxlength="16000"
-            rows="3"
-            aria-label="Mensaje"
-            placeholder="Escribe un mensaje…"
-          ></textarea>
-          <button id="send">Enviar ↑</button>
-        </form>
-        <small
-          >auto-vscode · ia.iamiko.cl · Mayús + Enter para otra línea</small
+      <header>
+        <button id="toggle" aria-label="Mostrar u ocultar conversaciones">
+          <i data-lucide="panel-left"></i>
+        </button>
+        <nav aria-label="Modo">
+          <button id="direct"><i data-lucide="zap"></i>Directo</button
+          ><button id="harness">
+            <i data-lucide="workflow"></i>DeepSeek Harness
+          </button>
+        </nav>
+        <button
+          id="help"
+          title="Atajos de teclado"
+          aria-label="Atajos de teclado"
         >
+          <i data-lucide="keyboard"></i>
+        </button>
+        <button id="resultsToggle" aria-label="Mostrar u ocultar resultados"><i data-lucide="panel-right"></i></button>
+      </header>
+      <section id="log" role="log" aria-label="Conversación"></section>
+      <template>
+        <article>
+          <img src="./mark.svg" alt="" />
+          <h1>¿En qué te ayudo hoy?</h1>
+          <p></p>
+          <div class="ideas">
+            <button><i data-lucide="code-xml"></i>Revisar código</button>
+            <button><i data-lucide="text"></i>Resumir texto</button>
+            <button><i data-lucide="lightbulb"></i>Explorar ideas</button>
+          </div>
+        </article></template
+      >
+      <footer>
+        <button id="down" aria-label="Ir al último mensaje" hidden>
+          <i data-lucide="arrow-down"></i>
+        </button>
+        <small id="localHint" hidden></small>
+        <div id="state" role="status"></div>
+        <div id="permission" hidden role="group" aria-labelledby="request">
+          <small>Proyectos locales</small>
+          <b id="request">¿Permitir que IAmiko consulte y comparta el inventario de C:\DEV?</b>
+          <details><summary>Ver detalles</summary>Se enviarán los nombres de todas las carpetas del primer nivel y datos Git como rama, cambios pendientes, fecha e identificador del último commit. Se excluye el contenido de los archivos.</details>
+          <div>
+            <button id="once">Permitir una vez</button>
+            <button id="reject">Rechazar <kbd>Esc</kbd></button>
+            <button id="allow">Permitir durante esta conversación</button>
+          </div>
+        </div>
+        <small id="notice" hidden>Se adjuntarán nombres de carpetas y datos Git de C:\DEV. Pulsa + para quitar el inventario.</small>
+        <form>
+          <button type="button" id="projects" aria-pressed="false" aria-label="Adjuntar o quitar inventario de C:\DEV" title="Adjuntar o quitar inventario de C:\DEV"><i data-lucide="plus"></i></button>
+          <textarea maxlength="16000" rows="1" aria-label="Mensaje" placeholder="Trabaja con IAmiko"></textarea>
+          <span id="count"></span>
+          <span class="model">auto-vscode</span>
+          <button id="send" aria-label="Enviar"><i data-lucide="arrow-up"></i></button>
+        </form>
       </footer>
     </main>
+    <div id="results" role="complementary" aria-label="Resultados">
+      <div class="resultHeader"><h2>Resultados</h2>
+        <button id="add" aria-label="Crear un resultado"><i data-lucide="plus"></i></button>
+        <button id="hideResults" aria-label="Cerrar resultados"><i data-lucide="x"></i></button>
+      </div>
+      <button id="create">Crear un resultado</button>
+      <div id="notes"></div>
+    </div>
+    <dialog>
+      <h3>Atajos de teclado</h3>
+      <p>Nuevo chat <kbd>Ctrl N</kbd></p>
+      <p>Buscar chats <kbd>Ctrl K</kbd></p>
+      <p>Escribir mensaje <kbd>Ctrl L</kbd></p>
+      <p>Detener respuesta <kbd>Esc</kbd></p>
+      <button id="close">Cerrar</button>
+    </dialog>
+    <dialog id="mcpDialog" aria-labelledby="mcpTitle">
+      <h3 id="mcpTitle">Servidores MCP</h3>
+      <small>DeepSeek Harness · perfil headless de IAmiko</small>
+      <p id="mcpStatus" role="status"></p>
+      <div id="mcpRows"></div>
+      <small>La consulta inicia el perfil y sus conectores. Las conexiones se cierran al terminar.</small>
+      <div class="mcpActions">
+        <button id="refreshMcp">Actualizar</button>
+        <button id="closeMcp">Cerrar</button>
+      </div>
+    </dialog>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>
