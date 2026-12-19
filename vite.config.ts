@@ -5,6 +5,7 @@ export default defineConfig({
   root: 'src/renderer',
   base: './',
   build: {
+    assetsInlineLimit: 0,
     target: 'chrome120',
     outDir: '../../dist/renderer',
     emptyOutDir: true,
