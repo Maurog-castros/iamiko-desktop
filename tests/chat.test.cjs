@@ -108,3 +108,15 @@ test('Una desconexión antes de DONE no confirma una respuesta parcial', async (
   );
 });
 
+test('Elimina llamadas simuladas de herramientas en texto', () => {
+  const { hasToolMarkup, stripToolMarkup, guardDelta } = require('../dist/main/harness');
+  const raw =
+    "I'll explore the repo.<tool_call>\n<function=graphify>\n<parameter=path>\nC:\\DEV\\x\n</parameter>\n</function>\n</tool_call><tool_call>\n<function=list_agents>\n</function>\n</tool_call>";
+  assert.ok(hasToolMarkup(raw));
+  assert.equal(stripToolMarkup(raw), "I'll explore the repo.");
+  assert.ok(!hasToolMarkup('Usa a < b y <b>negrita</b>.'));
+  const parts = [];
+  const delta = guardDelta((t) => parts.push(t));
+  for (const c of ['Hola ', 'mundo.<tool', '_call><function=x>', ' más']) delta(c);
+  assert.equal(parts.join(''), 'Hola mundo.<tool');
+});

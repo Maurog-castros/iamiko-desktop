@@ -33,6 +33,37 @@ export function translate(body: {
   return messages;
 }
 
+// Some models answer with pseudo tool calls as plain text (Hermes/Qwen XML).
+// This adapter exposes no tools on the text path, so that markup is never real.
+const fakeTool = /<\/?tool_call>|<function=[^>]*>|<\/function>|<parameter=[^>]*>/i;
+export function hasToolMarkup(text: string) {
+  return fakeTool.test(text);
+}
+export function stripToolMarkup(text: string) {
+  return text
+    .replace(/<tool_call>[\s\S]*?(<\/tool_call>|$)/gi, '')
+    .replace(/<function=[^>]*>[\s\S]*?(<\/function>|$)/gi, '')
+    .replace(/<\/?(tool_call|function|parameter)(=[^>]*)?>/gi, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+// Stop forwarding live text once pseudo tool markup starts.
+export function guardDelta(delta?: (text: string) => void) {
+  if (!delta) return undefined;
+  let seen = '', blocked = false;
+  return (chunk: string) => {
+    if (blocked) return;
+    seen += chunk;
+    const at = seen.search(/<(tool_call|function=)/i);
+    if (at < 0) return delta(chunk);
+    blocked = true;
+    const keep = chunk.length - (seen.length - at);
+    if (keep > 0) delta(chunk.slice(0, keep));
+  };
+}
+const noTools =
+  'En este modo no tienes herramientas propias. Nunca escribas <tool_call>, <function=...> ni simules llamadas o resultados de herramientas. Responde directamente con lo que sabes y, si necesitas datos locales, indica al usuario usar /listar, /ps comando o /agente tarea.';
+
 // Forward only validated Chrome calls to the DSH registry.
 function stream(
   res: ServerResponse,
@@ -141,11 +172,31 @@ export async function harness(
         if (messages[0]?.role === 'system') messages[0].content += '\n' + scope;
         else messages.unshift({ role: 'system', content: scope });
       }
-      const reply = await complete(
+      if (body.tools?.length) messages[0].content += '\n' + noTools;
+      let reply = await complete(
         messages,
         signal,
-        body.tools?.length ? delta : undefined
+        body.tools?.length ? guardDelta(delta) : undefined
       );
+      if (hasToolMarkup(reply.text)) {
+        const retry = await complete(
+          [
+            { ...messages[0], content: messages[0].content + '\nTu respuesta anterior simuló herramientas. Responde de nuevo solo con texto.' },
+            ...messages.slice(1),
+          ],
+          signal
+        ).catch(() => undefined);
+        const text =
+          retry && !hasToolMarkup(retry.text)
+            ? retry.text
+            : stripToolMarkup(reply.text);
+        reply = {
+          ...reply,
+          text:
+            text ||
+            'No puedo ejecutar herramientas en este modo. Usa /listar, /ps comando o /agente tarea para consultar archivos locales, o Conectar Chrome para el navegador.',
+        };
+      }
       if (body.tools?.length || !model) model = reply.model;
       stream(res, body.model, reply);
     } catch (e) {
