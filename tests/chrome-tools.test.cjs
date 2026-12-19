@@ -30,8 +30,15 @@ test('DSH real selecciona Chrome y recibe su resultado con proveedor simulado',{
   const reply=await harness(root,home,'Resume mi pestaña de Chrome',undefined,AbortSignal.timeout(60000),undefined,{
     connected:true,run:async(name)=>{runs++;assert.equal(name,'chrome_inspect');return JSON.stringify({ok:true,text:'LUNA732'})}
   });
-  assert.equal(tools.length,5);
+  assert.equal(tools.length,7);
+  assert.ok(tools.includes('chrome_list_tabs') && tools.includes('chrome_select_tab'));
   assert.equal(runs,1);
   assert.ok(seen);
   assert.equal(reply.text,'OK');
+});
+
+test('La selección requiere un ID de pestaña válido',()=>{
+  for (const tabId of ['-1','0','1.2','x','']) assert.throws(()=>chromeCall('chrome_select_tab',{tabId}));
+  assert.equal(chromeCall('chrome_select_tab',{tabId:42}).args.tabId,'42');
+  assert.throws(()=>chromeCall('chrome_list_tabs',{incognito:true}));
 });

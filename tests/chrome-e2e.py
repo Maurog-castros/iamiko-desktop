@@ -31,7 +31,7 @@ try:
   tab.goto('https://example.test/')
   page.get_by_text('Conectar Desktop',exact=True).evaluate('(b)=>b.click()')
   tab.bring_to_front()
-  tab.evaluate("document.querySelector('button').onclick=()=>document.title='clicked'")
+  tab.evaluate("()=>{document.querySelector('button').onclick=()=>document.title='clicked'}")
   page.get_by_text('Aprobar una vez',exact=True).wait_for(timeout=45000)
   page.get_by_text('Aprobar una vez',exact=True).evaluate('(b)=>b.click()')
   result=runner.communicate(timeout=35)[0]

@@ -1,3 +1,4 @@
+import { saveVideos, videoRequest } from './video';
 import { listMcp } from './mcp';
 import { inventory, projectRoot, withInventory } from './projects';
 import { listing, propose, runLocal, validateCommand } from './local';
@@ -99,9 +100,14 @@ app.whenReady().then(() => {
       if (!controller.signal.aborted && !win.isDestroyed())
         win.webContents.send('delta', id, chunk);
     };
+    const sites = videoRequest(prompt);
     const browserTask = /^\/browser(?:\s+([\s\S]*))?$/i.exec(prompt.trim());
-    const timer = setTimeout(() => controller.abort('timeout'), (browserTask || (mode === 'harness' && browser.connected)) ? 600000 : 120000);
+    const timer = setTimeout(() => controller.abort('timeout'), sites.length ? 2700000 : (browserTask || (mode === 'harness' && browser.connected)) ? 600000 : 120000);
     try {
+      if (sites.length) {
+        const text=await saveVideos(browser,sites,controller.signal,delta);
+        return {text,model:'Video local · Whisper'};
+      }
       if (browserTask) {
         const task = browserTask[1]?.trim() || 'estado';
         let text: string;

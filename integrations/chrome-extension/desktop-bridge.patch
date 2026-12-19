@@ -2,7 +2,7 @@ diff --git a/sidepanel/desktop-bridge.js b/sidepanel/desktop-bridge.js
 new file mode 100644
 --- /dev/null
 +++ b/sidepanel/desktop-bridge.js
-@@ -0,0 +1,196 @@
+@@ -0,0 +1,237 @@
 +// Desktop bridge is active only while the side panel is open.
 +// The existing browser agent retains control of its tools and approvals.
 +const BASE = "http://127.0.0.1:18791/v1/browser";
@@ -133,15 +133,54 @@ new file mode 100644
 +  setInterval(()=>void poll(),1000);
 +  return {finish};
 +}
-+let target;
++let target, inventory;
++function webTab(tab) {
++  return tab.id > 0 && !tab.incognito && /^https?:/.test(tab.url || '') &&
++    !/^https?:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore)(\/|$)/i.test(tab.url);
++}
 +async function executeChromeTool({turn,name,args}, live) {
++  if (name === 'video_sources') {
++    const posts=[];
++    for(const tab of await chrome.tabs.query({})) {
++      if(!webTab(tab) || tab.pendingUrl) continue;
++      const url=new URL(tab.url);
++      if(url.protocol!=='https:')continue;
++      if ((args.sites.includes('Instagram') && url.host==='www.instagram.com' && /^\/(?:reels?|p)\/[\w-]{5,32}\/?$/.test(url.pathname)) ||
++          (args.sites.includes('TikTok') && url.host==='www.tiktok.com' && /^\/@[\w.-]+\/video\/\d{10,24}\/?$/.test(url.pathname))) {
++        posts.push(url.origin+url.pathname);
++      }
++    }
++    return {ok:true,posts};
++  }
++  if (name === 'chrome_list_tabs') {
++    const all = (await chrome.tabs.query({})).filter(t=>!t.incognito);
++    const pages = all.filter(webTab);
++    inventory = {turn, urls:new Map()};
++    const tabs=[];
++    for (const tab of pages) {
++      const row={tabId:String(tab.id),windowId:tab.windowId,active:tab.active,
++        title:(tab.title||'').slice(0,160),origin:new URL(tab.url).origin};
++      if (JSON.stringify([...tabs,row]).length>28000) break;
++      tabs.push(row);
++      inventory.urls.set(row.tabId,tab.url);
++    }
++    return {ok:true,tabs,total:pages.length,protectedCount:all.length-pages.length,truncated:tabs.length<pages.length};
++  }
++  if (name === 'chrome_select_tab') {
++    if (inventory?.turn!==turn || !inventory.urls.has(args.tabId)) throw Error('Vuelve a listar las pestañas.');
++    const tab=await chrome.tabs.get(Number(args.tabId));
++    if (!webTab(tab) || tab.pendingUrl || tab.url!==inventory.urls.get(args.tabId)) throw Error('La pestaña cambió.');
++    target={turn,id:tab.id,selected:true,expected:tab.url};
++    return {ok:true,tabId:args.tabId,title:tab.title};
++  }
 +  if (target?.turn !== turn) {
 +    const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
-+    if (!tab?.id || tab.incognito || !/^https?:/.test(tab.url)) throw Error("Abre una pestaña web normal.");
++    if (!tab || !webTab(tab)) throw Error('Selecciona una pestaña web con chrome_list_tabs.');
 +    target={turn,id:tab.id};
 +  }
 +  const tab=await chrome.tabs.get(target.id);
-+  if (!tab.active || tab.pendingUrl || !/^https?:/.test(tab.url)) throw Error("La pestaña cambió.");
++  if (!webTab(tab) || (!target.selected && !tab.active) || tab.pendingUrl ||
++      (target.expected && target.expected!==tab.url)) throw Error('La pestaña cambió.');
 +  const action=name.replace(/^chrome_/,"");
 +  if (!["inspect","click","fill","scroll","navigate"].includes(action)) throw Error("Acción desconocida.");
 +  const element=target.elements?.find(e=>e.id===args.elementId);
@@ -151,7 +190,7 @@ new file mode 100644
 +      const box=document.createElement("dialog");
 +      const details=document.createElement("pre");
 +      details.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto";
-+      details.textContent=JSON.stringify({action,page:tab.url,control:element?.text,...args},null,2);
++      details.textContent=JSON.stringify({action,tabId:tab.id,title:tab.title,page:tab.url,control:element?.text,...args},null,2);
 +      box.append(details);
 +      for(const choice of ["Rechazar","Aprobar una vez"]){
 +        const button=document.createElement("button");
@@ -167,11 +206,12 @@ new file mode 100644
 +    if(!approved)return {ok:false,denied:true};
 +  }
 +  const current=await chrome.tabs.get(tab.id);
-+  if (!live() || !current.active || current.url!==tab.url || current.pendingUrl) throw Error("La pestaña cambió o se canceló.");
++  if (!live() || (!target.selected && !current.active) || current.url!==tab.url || current.pendingUrl) throw Error("La pestaña cambió o se canceló.");
 +  if(action==="navigate"){
 +    const url=new URL(args.url);
 +    if(!/^https?:$/.test(url.protocol)||url.username||url.password)throw Error("URL inválida.");
 +    target.elements=[];
++    target.expected=target.documentId=undefined;
 +    await chrome.tabs.update(tab.id,{url:url.href});
 +    for(let i=0;i<60;i++){
 +      await new Promise(r=>setTimeout(r,200));
@@ -195,6 +235,7 @@ new file mode 100644
 +    while(JSON.stringify(result).length>29000 && result.elements.length)result.elements.pop();
 +  } else if(action==="click"||action==="fill"){
 +    target.elements=[];
++    target.expected=target.documentId=undefined;
 +    if(result.destructive)target.deleted=true;
 +  }
 +  return result;
