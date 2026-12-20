@@ -177,7 +177,13 @@ async function executeChromeTool({turn,name,args}, live) {
   if (!webTab(tab) || (!target.selected && !tab.active) || tab.pendingUrl ||
       (target.expected && target.expected!==tab.url)) throw Error('La pestaña cambió.');
   const action=name.replace(/^chrome_/,"");
-  if (!["inspect","click","fill","scroll","navigate"].includes(action)) throw Error("Acción desconocida.");
+  if (!["inspect","observe","click","fill","scroll","navigate"].includes(action)) throw Error("Acción desconocida.");
+  if (action==="observe") {
+    // Desktop reads the result of an approved action. It keeps inspected controls untouched.
+    await chrome.scripting.executeScript({target:{tabId:tab.id},files:["content/content-script.js"]});
+    if(!live())throw Error("Tarea cancelada.");
+    return chrome.tabs.sendMessage(tab.id,{type:"IAMIKO_TOOL",name:"observe_result",args:{}},{frameId:0});
+  }
   const element=target.elements?.find(e=>e.id===args.elementId);
   if (["click","fill"].includes(action) && (!element || target.url!==tab.url)) throw Error("Inspecciona primero el control.");
   if (action!=="inspect") {

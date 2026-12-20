@@ -9,12 +9,16 @@ shutil.copytree(root,copy)
 root=str(copy)
 runner=subprocess.Popen(['node','-e',"""const b=new(require('./dist/main/browser').BrowserBridge)(0); (async()=>{console.log(await b.pair());console.log(b.address.port);while(!b.connected)await new Promise(r=>setTimeout(r,100));if(process.env.IAMIKO_LIVE!=='1'){process.env.IAMIKO_API_KEY='fake';
 require('axios').post=async(_,body)=>{
+const system=body.messages[0].content;
+if(system.startsWith('Planifica'))return {data:{choices:[{message:{content:'{"goals":[{"goal":"Pulsar el botón de prueba de Fixture A","kind":"write"}]}'}}]}};
+if(system.startsWith('Audita')){const ev=JSON.parse(body.messages[1].content).evidence.filter(e=>e.action==='inspect_page').at(-1);
+const line=ev?.lines.find(l=>l[1].includes('PRUEBA782'));return {data:{choices:[{message:{content:JSON.stringify({refs:[line?line[0]:0]})}}]}};}
 const results=body.messages.filter(m=>m.role==='tool');
 
-const actions=['chrome_list_tabs','chrome_select_tab','chrome_inspect','chrome_click'];
+const actions=['chrome_list_tabs','chrome_select_tab','chrome_inspect','chrome_click','chrome_inspect'];
 let args={};
 if(results.length===1){
- const rows=JSON.parse(JSON.parse(results[0].content)[0].text);
+ const rows=JSON.parse(results[0].content);
  if(rows.tabs.length!==2 || JSON.stringify(rows).includes('secret-test'))throw Error('Invalid tab inventory');
  args.tabId=rows.tabs.find(t=>t.title==='Fixture A').tabId;
 }

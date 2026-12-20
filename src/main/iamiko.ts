@@ -1,6 +1,7 @@
 import { createParser } from 'eventsource-parser';
 import type { Readable } from 'node:stream';
 import axios from 'axios';
+import { idleWatchdog, TimeoutReason } from './watchdog';
 
 export type Message = {
   role: 'user' | 'assistant' | 'system';
@@ -57,9 +58,11 @@ export async function complete(
   };
 }
 
+// Ends on [DONE] or finish_reason and aborts after idleMs without data.
 export async function readEvents(
   source: Readable,
-  delta: (text: string) => void
+  delta: (text: string) => void,
+  idleMs = 25000
 ) {
   let text = '',
     reported = model,
@@ -81,11 +84,29 @@ export async function readEvents(
       }
       if (typeof part.model === 'string') reported = part.model;
       if (part.usage) usage = part.usage;
+      const finish = part.choices?.[0]?.finish_reason;
+      if (finish) {
+        if (finish !== 'stop')
+          throw new Error('La respuesta se interrumpió antes de terminar.');
+        done = true;
+      }
     },
   });
-  for await (const part of source.setEncoding('utf8')) {
-    parser.feed(part);
-    if (done) break;
+  const guard = idleWatchdog(undefined, idleMs, 'IAMIKO_IDLE');
+  const iterator = source.setEncoding('utf8')[Symbol.asyncIterator]();
+  try {
+    while (!done) {
+      const part = await guard.next(iterator);
+      if (part.done) break;
+      parser.feed(part.value);
+    }
+  } catch (error) {
+    if (error instanceof TimeoutReason)
+      throw new Error('IAmiko dejó de responder. Inténtalo de nuevo.');
+    throw error;
+  } finally {
+    guard.dispose();
+    source.destroy();
   }
   if (!done || !text.trim())
     throw new Error('Respuesta incompleta. Inténtalo de nuevo.');

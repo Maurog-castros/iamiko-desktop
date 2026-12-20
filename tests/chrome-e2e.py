@@ -6,9 +6,13 @@ root=str(Path('out/chrome-agent').resolve())
 home=TemporaryDirectory(ignore_cleanup_errors=True)
 runner=subprocess.Popen(['node','-e',"""const b=new(require('./dist/main/browser').BrowserBridge)(); (async()=>{console.log(await b.pair());while(!b.connected)await new Promise(r=>setTimeout(r,100));process.env.IAMIKO_API_KEY='fake';
 require('axios').post=async(_,body)=>{
+const system=body.messages[0].content;
+if(system.startsWith('Planifica'))return {data:{choices:[{message:{content:'{"goals":[{"goal":"Pulsar el botón de prueba","kind":"write"}]}'}}]}};
+if(system.startsWith('Audita')){const ev=JSON.parse(body.messages[1].content).evidence.filter(e=>e.action==='inspect_page').at(-1);
+const line=ev?.lines.find(l=>l[1].includes('PRUEBA782'));return {data:{choices:[{message:{content:JSON.stringify({refs:[line?line[0]:0]})}}]}};}
 const results=body.messages.filter(m=>m.role==='tool');
-const fn=results.length===0?{name:'chrome_inspect',arguments:'{}'}:{name:'chrome_click',arguments:JSON.stringify({elementId:'iamiko-1'})};
-const message=body.tools && results.length<2 ? {tool_calls:[{function:fn}]} : {content:results.map(r=>r.content).join(' ')||'ok'};
+const fn=results.length===1?{name:'chrome_click',arguments:JSON.stringify({elementId:'iamiko-1'})}:{name:'chrome_inspect',arguments:'{}'};
+const message=body.tools && results.length<3 ? {tool_calls:[{function:fn}]} : {content:results.map(r=>r.content).join(' ')||'ok'};
 return {data:{choices:[{message}]}};
 };
 const reply=await require('./dist/main/harness').harness(require('path').resolve('../DeepseekHarness'),process.argv[1],'Inspecciona Chrome y pulsa el botón de prueba',undefined,AbortSignal.timeout(60000),undefined,b);

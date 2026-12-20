@@ -15,9 +15,14 @@ configuración siguen iguales. También puedes ejecutar `npm ci` una vez y
   Usa una versión de Node compatible con el package.json de DSH. El perfil
   headless arranca por turno en modo de solo lectura. Un adaptador temporal en
   127.0.0.1 traduce los mensajes de DSH y envía el contexto del sistema y la
-  conversación a IAmiko. El proceso DSH recibe una clave temporal local. Solo se
-  admiten respuestas de texto del adaptador. Los comandos locales se ejecutan
-  desde Desktop, fuera del aislamiento de Harness.
+  conversación a IAmiko. El proceso DSH recibe una clave temporal local. El
+  modelo puede usar las herramientas de solo lectura read, glob y grep de DSH:
+  si pides «revisa el repo C:\DEV\proyecto», lee la carpeta, resume lo
+  encontrado y pregunta cómo avanzar. Estas lecturas no piden aprobación y
+  alcanzan cualquier archivo que tu usuario de Windows pueda leer, con un
+  máximo de 40 por turno. El contenido leído se envía a IAmiko y queda en la
+  sesión de DSH. Las escrituras y PowerShell de DSH siguen desactivados. Los
+  comandos locales se ejecutan desde Desktop, fuera del aislamiento de Harness.
 - **Equipo local → Servidores MCP** inicia una consulta del perfil headless
   de Desktop y sus conectores configurados. Muestra el estado del gestor,
   nombres de servidores, estado de conexión y cantidad de herramientas.

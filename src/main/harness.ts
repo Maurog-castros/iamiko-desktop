@@ -4,7 +4,8 @@ import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chromePlugin, chromeCompletion, chromeCall } from './chrome-tools';
+import { chromePlugin, chromeCompletion, chromeCall, WRITE_TOOLS, FILE_TOOLS, extensionName } from './chrome-tools';
+import { plan, observe, review, progress, type Turn } from './goals';
 import type { BrowserBridge } from './browser';
 import { complete, Message } from './iamiko';
 
@@ -124,11 +125,73 @@ export async function harness(
 ) {
   const token = randomUUID();
   const turn = randomUUID();
-  let remaining = 12;
+  // No fixed round limit: tools stop on denial, a blocked repeat delete or a long stall.
+  const state: Turn = { request: prompt };
+  const live = () => !!browser?.connected && !state.halt;
+  // File reads have no approval; cap them so a confused model still answers.
+  let fileReads = 0;
+  const files = (body: any) => fileReads < 40 && body.tools.some((t: any) => FILE_TOOLS.has(t.name));
   let pending: ReturnType<typeof chromeCall> | undefined;
   let plugin: ReturnType<typeof chromePlugin> | undefined;
   let failure: Error | undefined;
   let model = '';
+  async function runTool(call: ReturnType<typeof chromeCall>) {
+    const name = extensionName(call.name);
+    let result: any;
+    try { result = JSON.parse(await browser!.run(call.name,signal,{...call,turn})); }
+    catch (e) { signal.throwIfAborted(); result = {ok:false,error:e instanceof Error ? e.message : String(e)}; }
+    if (!result || typeof result !== 'object') result = {ok:false,error:'Resultado inválido.'};
+    if (result.destructive) state.destructive = result;
+    if (result.denied) { state.denied = true; state.halt = true; }
+    if (result.repeatBlocked) {
+      state.halt = true;
+      state.final = 'Detuve el segundo clic en Borrar. ' + (state.destructive?.verified
+        ? 'Gmail ya confirmó el traslado a Papelera.'
+        : 'Comprueba el resultado de la primera acción antes de repetirla.');
+    }
+    let page = call.name === 'chrome_inspect' ? result : null;
+    if (result.ok && WRITE_TOOLS.has(call.name)) {
+      // observe_result reads the page without renumbering inspected controls.
+      try {
+        signal.throwIfAborted();
+        page = JSON.parse(await browser!.run('chrome_observe',signal,{name:'chrome_observe',args:{},turn}));
+        if (page?.ok) result.observation = {url:page.url,gmail:page.gmail,text:String(page.text||'').slice(0,700)};
+        else throw new Error();
+      } catch {
+        signal.throwIfAborted();
+        page = null;
+        result.observation = 'Sin lectura posterior. Inspecciona antes de concluir.';
+      }
+    }
+    if (state.goals) {
+      observe(state,name,result,page);
+      if (state.stalled === 3)
+        result.warning = 'No hay progreso. Cambia de estrategia y revisa los objetivos pendientes.';
+      if (state.stalled! >= 6) state.halt = true;
+      if (result.verified || (state.stalled === 3 && state.changed)) await review(state,signal);
+    }
+    return result;
+  }
+  async function browserTurn(body: any): Promise<Awaited<ReturnType<typeof chromeCompletion>>> {
+    if (state.final) return {model: model || 'IAmiko Desktop', text: state.final, usage: undefined};
+    if (live() && !state.goals) state.goals = await plan(prompt,signal);
+    state.steps = (state.steps || 0) + 1;
+    const reply = await chromeCompletion(body,signal,live(),state,files(body));
+    if (reply.call && FILE_TOOLS.has(reply.call.name)) fileReads++;
+    if (reply.call || !state.goals) return reply;
+    const ok = !state.denied && await review(state,signal,reply.text);
+    if (!ok && !state.recheck && !state.changed && !state.denied && live()) {
+      state.recheck = true;
+      const retry = await chromeCompletion(body,signal,true,state,files(body));
+      if (retry.call && FILE_TOOLS.has(retry.call.name)) fileReads++;
+      if (retry.call) return retry;
+      const confirmed = await review(state,signal,retry.text);
+      return confirmed ? retry : {...retry,text:'No pude verificar todos los resultados.\n' + progress(state)};
+    }
+    if (state.denied) return {...reply,text:'Rechazado. ' + reply.text};
+    if (!ok) return {...reply,text:'No pude verificar todos los resultados.\n' + progress(state)};
+    return reply;
+  }
   const server = createServer(async (req, res) => {
     if (
       req.method !== 'POST' ||
@@ -152,15 +215,14 @@ export async function harness(
         if (!browser || !pending || pending.name !== call.name ||
             Object.keys(call.args).some(k=>pending!.args[k] !== call.args[k])) throw new Error('Acción no solicitada.');
         pending = undefined;
-        const result = await browser.run(call.name,signal,{...call,turn});
-        if (JSON.parse(result).ok !== true) remaining = 0;
-        res.end(result);
+        res.end(JSON.stringify(await runTool(call)));
         return;
       }
       const hasHistory = body.messages.some((m:any)=>Array.isArray(m.content) && m.content.some((b:any)=>b.type==='tool_use'||b.type==='tool_result'));
-      if ((browser && body.tools?.length) || hasHistory) {
-        const reply = await chromeCompletion({...body,tools:body.tools||[]},signal,!!browser?.connected && remaining>0);
-        if (reply.call) { pending = reply.call; remaining--; }
+      const fileTools = body.tools?.some((t:any)=>FILE_TOOLS.has(t.name));
+      if ((browser && body.tools?.length) || fileTools || hasHistory) {
+        const reply = await browserTurn({...body,tools:body.tools||[]});
+        if (reply.call && !FILE_TOOLS.has(reply.call.name)) pending = reply.call;
         model = reply.model;
         stream(res,body.model,reply);
         return;
