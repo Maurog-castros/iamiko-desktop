@@ -22,11 +22,12 @@ const api = {
     mode: string,
     text: string,
     id: string,
-    includeProjects: boolean
+    includeProjects: boolean,
+    images: string[] = []
   ): Promise<
     | { text: string; model: string; local?: boolean; error?: never }
     | { error: string; text?: never; model?: never }
-  > => ipcRenderer.invoke('send', mode, text, id, includeProjects),
+  > => ipcRenderer.invoke('send', mode, text, id, includeProjects, images),
 };
 contextBridge.exposeInMainWorld('iamiko', api);
 export type DesktopAPI = typeof api;

@@ -10,6 +10,9 @@ configuración siguen iguales. También puedes ejecutar `npm ci` una vez y
   `https://ia.iamiko.cl/v1/chat/completions` con el modelo `auto-vscode`. No se
   carga el archivo .env.
 - **IAmiko directo** mantiene la conversación en memoria.
+- **Imágenes**: pega capturas con Ctrl + V, hasta cuatro por mensaje. En modo
+  directo se envían a IAmiko. Con Harness, IAmiko las describe primero y DSH
+  recibe esa descripción como texto. No se admiten en comandos como `/ps`.
 - **DeepSeek Harness** requiere el repositorio vecino `..\DeepseekHarness` con
   `pnpm install` realizado. Para otra ubicación, define `IAMIKO_HARNESS_DIR`.
   Usa una versión de Node compatible con el package.json de DSH. El perfil

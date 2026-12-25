@@ -121,6 +121,7 @@ function fresh(mode: string) {
     id: crypto.randomUUID(),
     mode,
     draft: '',
+    images: [] as string[],
     folder: '',
     pinned: false,
     allowed: false,
@@ -301,18 +302,83 @@ function fit() {
   send.disabled =
     !busy &&
     (input.value.length > input.maxLength ||
-      !input.value.trim() ||
+      (!input.value.trim() && !current.images.length) ||
       ((!mode || mode === 'agente') && !status.key) ||
       (!mode && current.mode === 'harness' && !status.harness));
 }
 input.oninput = fit;
+const maxImages = 4;
+function picture(url: string) {
+  const image = document.createElement('img');
+  image.src = url;
+  image.alt = 'Imagen adjunta';
+  return image;
+}
+function renderShots() {
+  const shots = get('shots');
+  shots.hidden = !current.images.length;
+  shots.replaceChildren(
+    ...current.images.map((url, i) => {
+      const item = document.createElement('div');
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.title = 'Quitar imagen';
+      remove.setAttribute('aria-label', 'Quitar imagen ' + (i + 1));
+      remove.append(createElement(X));
+      remove.onclick = () => {
+        current.images.splice(i, 1);
+        renderShots();
+        input.focus();
+      };
+      item.append(picture(url), remove);
+      return item;
+    })
+  );
+  fit();
+}
+async function encode(file: File) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext('2d')!;
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const png = canvas.toDataURL('image/png');
+  return png.length > 1500000 ? canvas.toDataURL('image/jpeg', 0.9) : png;
+}
+input.onpaste = async (e) => {
+  const files = Array.from(e.clipboardData?.files ?? []).filter((file) =>
+    file.type.startsWith('image/')
+  );
+  // Office apps copy text together with a picture of it: keep the text.
+  if (!files.length || e.clipboardData!.getData('text/plain')) return;
+  e.preventDefault();
+  const chat = current;
+  let problem = '';
+  for (const file of files) {
+    try {
+      const url = await encode(file);
+      if (chat.images.length < maxImages) chat.images.push(url);
+      else problem = 'Puedes adjuntar hasta ' + maxImages + ' imágenes por mensaje.';
+    } catch {
+      problem = 'No se pudo leer la imagen pegada.';
+    }
+  }
+  if (chat !== current) return;
+  state.textContent = problem;
+  renderShots();
+};
 function renderList() {
   list.replaceChildren();
   const pins = get('pins');
   pins.replaceChildren();
   const query = search.value.trim().toLowerCase();
   for (const chat of Array.from(recent.values()).reverse()) {
-    const title = chat.title || chat.draft || 'Resultados';
+    const title = chat.title || chat.draft || (chat.images.length ? 'Imagen' : 'Resultados');
     if (!title.toLowerCase().includes(query)) continue;
     const row = document.createElement('div');
     if (chat === current) row.className = 'selected';
@@ -333,6 +399,7 @@ function renderList() {
       if (last.get(chat.mode) === chat) last.delete(chat.mode);
       void api.forget(chat.id);
       if (chat === current) {
+        chat.images = [];
         current = fresh(chat.mode);
         input.value = '';
         select(current);
@@ -367,7 +434,7 @@ function select(next: Chat) {
   current.draft = input.value;
   current.scroll = log.scrollTop;
   if (!current.title) {
-    if (current.draft.trim() || current.notes.length) recent.set(current.id, current);
+    if (current.draft.trim() || current.images.length || current.notes.length) recent.set(current.id, current);
     else recent.delete(current.id);
   }
   current = next;
@@ -411,7 +478,7 @@ function select(next: Chat) {
     );
   }
   createIcons({ icons });
-  fit();
+  renderShots();
   renderList();
   log.scrollTop = next.scroll;
   track();
@@ -535,10 +602,16 @@ document.querySelector('form')!.onsubmit = async (e) => {
     await api.cancel();
     return;
   }
-  const text = input.value.trim();
-  if (!text || send.disabled) return;
+  if (send.disabled) return;
   const chat = current;
+  const text =
+    input.value.trim() || (chat.images.length ? 'Describe la imagen.' : '');
+  if (!text) return;
   const local = localMode();
+  if (local && chat.images.length) {
+    state.textContent = 'Quita las imágenes para usar un comando.';
+    return;
+  }
   if (local && local !== 'browser' && !chat.folder) {
     await chooseFolder(false);
     return;
@@ -558,6 +631,12 @@ document.querySelector('form')!.onsubmit = async (e) => {
     body = document.createElement('div');
   user.className = 'user';
   user.textContent = text;
+  const images = chat.images;
+  if (images.length) {
+    const gallery = document.createElement('div');
+    gallery.append(...images.map(picture));
+    user.prepend(gallery);
+  }
   reply.className = 'reply';
   body.className = 'pending';
   partial = document.createTextNode('');
@@ -585,12 +664,14 @@ document.querySelector('form')!.onsubmit = async (e) => {
   log.append(user, reply);
   input.value = '';
   chat.draft = '';
+  chat.images = [];
+  renderShots();
   state.textContent = chat.error = '';
   setBusy(true);
   down.click();
   input.focus();
   try {
-    const result = await api.send(chat.mode, text, chat.id, attach);
+    const result = await api.send(chat.mode, text, chat.id, attach, images);
     if (result.error !== undefined) throw new Error(result.error);
     partial = undefined;
     chat.projects = undefined;
@@ -654,6 +735,8 @@ document.querySelector('form')!.onsubmit = async (e) => {
       reply.remove();
     }
     input.value = input.value ? text + '\n' + input.value : text;
+    chat.images = [...images, ...chat.images].slice(0, maxImages);
+    renderShots();
     chat.error =
       error instanceof Error ? error.message : 'Error de comunicación.';
     if (!chat.items.length) {

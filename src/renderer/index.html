@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'"
+      content="default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'"
     />
     <title>IAmiko Desktop</title>
     <link rel="stylesheet" href="./style.css" />
@@ -98,6 +98,7 @@
         </div>
         <small id="notice" hidden>Se adjuntarán nombres de carpetas y datos Git de C:\DEV. Pulsa + para quitar el inventario.</small>
         <form>
+          <div id="shots" role="group" aria-label="Imágenes adjuntas" hidden></div>
           <button type="button" id="projects" aria-pressed="false" aria-label="Adjuntar o quitar inventario de C:\DEV" title="Adjuntar o quitar inventario de C:\DEV"><i data-lucide="plus"></i></button>
           <textarea maxlength="16000" rows="1" aria-label="Mensaje" placeholder="Trabaja con IAmiko"></textarea>
           <span id="count"></span>
@@ -119,6 +120,7 @@
       <p>Nuevo chat <kbd>Ctrl N</kbd></p>
       <p>Buscar chats <kbd>Ctrl K</kbd></p>
       <p>Escribir mensaje <kbd>Ctrl L</kbd></p>
+      <p>Pegar captura de pantalla <kbd>Ctrl V</kbd></p>
       <p>Detener respuesta <kbd>Esc</kbd></p>
       <button id="close">Cerrar</button>
     </dialog>
